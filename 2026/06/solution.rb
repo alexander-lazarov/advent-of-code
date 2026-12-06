@@ -49,38 +49,24 @@ p(
     reduce(:&)[0]
 )
 
-well_formed = ([
-  [0, 0],
-  [0, 1],
-  [1, 0],
-  [1, 1]
-].permutation.select do |order|
+%i(ul ur ll lr).permutation.each do |order|
   mapping = order.zip(vs).to_h
 
-  distances[mapping[[0, 0]]][mapping[[1, 1]]] == grid_size * 2
-end)
+  grid_starts = constraints.map do |point, (target_x, target_y)|
+    d_from = %i(ul ur ll).map { [it, distances[mapping[it]][point]] }.to_h
 
-well_formed.each do |order|
-  mapping = order.zip(vs).to_h
+    relative_x = ((d_from[:ul] + d_from[:ll]) - grid_size) / 2
+    relative_y = ((d_from[:ul] + d_from[:ur]) - grid_size) / 2
 
-  diff = constraints.map do |point, target_coords|
-    d1 = distances[mapping[[0, 0]]][point]
-    d2 = distances[mapping[[1, 0]]][point]
-    d3 = distances[mapping[[0, 1]]][point]
-
-    relative_y = ((d1 + d2) - grid_size) / 2
-    relative_x = ((d1 + d3) - grid_size) / 2
-
-    [target_coords[0] - relative_x, target_coords[1] - relative_y]
+    [target_x - relative_x, target_y - relative_y]
   end
 
-  next unless diff.uniq.size == 1
+  next unless grid_starts.uniq.size == 1
 
-  start_x, start_y = diff[0]
+  d_from = %i(ul ur ll).map { [it, distances[mapping[it]][target]] }.to_h
 
-  d1 = distances[mapping[[0, 0]]][target]
-  d2 = distances[mapping[[1, 0]]][target]
-  d3 = distances[mapping[[0, 1]]][target]
-
-  puts "#{start_x + ((d1 + d3) - grid_size) / 2},#{start_y + ((d1 + d2) - grid_size) / 2}"
+  puts [
+    grid_starts[0][0] + ((d_from[:ul] + d_from[:ll]) - grid_size) / 2,
+    grid_starts[0][1] + ((d_from[:ul] + d_from[:ll]) - grid_size) / 2
+  ].join(',')
 end
