@@ -4,20 +4,25 @@ input = 'input.txt'
 
 lines = File.readlines(input).map(&:strip)
 
-seed = lines[0].split(' ')[1]
+$seed = lines[0].split(' ')[1]
 start = lines[1].split(':')[1].to_i
 length = lines[2].split(':')[1].to_i
 
-step = 1
+def char_at(pos)
+  return $seed[pos] if pos < $seed.length
 
-loop do
-  to_copy = seed[(step - 1)...(step - 1 + step)]
+  current = $seed.size
+  step = 1
 
-  seed = "#{seed}#{to_copy.reverse}"
+  loop do
+    current += step
 
-  step += 1
+    return char_at(step + current - pos - 2) if current > pos
 
-  break if seed.length > start + length + 1
+    step += 1
+  end
 end
 
-puts seed[(start - 1)...(start + length - 1)]
+puts ((start - 1)...(start + length - 1)).map { char_at(it) }.join
+start += 100000000000000
+puts ((start - 1)...(start + length - 1)).map { char_at(it) }.join
