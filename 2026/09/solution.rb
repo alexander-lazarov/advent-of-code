@@ -1,5 +1,5 @@
-input = 'input-sample.txt'
-# input = 'input.txt'
+# input = 'input-sample.txt'
+input = 'input.txt'
 
 $grid = File.readlines(input).map(&:strip).map(&:chars)
 
@@ -15,17 +15,17 @@ COSTS = {
   'J' => 13
 }
 
-CONNECTIONS = {
-  nil => %i(),
-  '#' => %i(),
-  '|' => %i(u d),
-  '-' => %i(l r),
-  '.' => %i(u d l r),
-  'L' => %i(u r),
-  'F' => %i(d r),
-  'J' => %i(u l),
-  '7' => %i(d l),
-}
+def connection_dirs_of(c)
+  case c
+  in nil | '#' | '.' then %i()
+  in '|' then %i(u d)
+  in '-' then %i(l r)
+  in 'L' then %i(u r)
+  in 'F' then %i(d r)
+  in 'J' then %i(u l)
+  in '7' then %i(d l)
+  end
+end
 
 def score_board(board)
   score = 0
@@ -41,15 +41,7 @@ def score_board(board)
   score
 end
 
-$grid.each { puts it.join }
-
-def char_at(x, y)
-  return nil if x < 0 || x >= $w
-  return nil if y < 0 || y >= $h
-  $grid[y][x]
-end
-
-puts "=" * 8
+def char_at(x, y) = ($grid.dig(y, x) unless x < 0 || y < 0)
 
 loop do
   found = false
@@ -58,44 +50,40 @@ loop do
     (0...$w).each do |x|
       next unless $grid[y][x] == '.'
 
-      top = CONNECTIONS[char_at(x, y - 1)]
-      bottom = CONNECTIONS[char_at(x, y + 1)]
-      left = CONNECTIONS[char_at(x - 1, y)]
-      right = CONNECTIONS[char_at(x + 1, y)]
+      neighbours = {
+        u: char_at(x, y - 1),
+        d: char_at(x, y + 1),
+        l: char_at(x - 1, y),
+        r: char_at(x + 1, y),
+      }
 
+      possibilities = COSTS.keys.filter do |suggestion|
+        %i(u l r d).all? do |dir|
+          neighbour = neighbours[dir]
+          opposite_dir = 
+            case dir
+            in :l then :r
+            in :r then :l
+            in :u then :d
+            in :d then :u
+            end
 
-      includes = [
-        bottom.include?(:u),
-        top.include?(:d),
-        left.include?(:r),
-        right.include?(:l),
-      ]
-
-      pp [bottom, top, left, right] if x == 0 && y == 0
-      pp includes if x == 0 && y == 0
-
-      char =
-        case includes
-        in false, false, true, true then '-'
-        in false, true, false, true then 'L'
-        in false, true, true, false then 'J'
-        in true, false, false, true then 'F'
-        in true, false, true, false then '7'
-        in true, true, false, false then '|'
-        else
-          nil
+          if connection_dirs_of(suggestion).include?(dir)
+            neighbour == '.' || connection_dirs_of(neighbour).include?(opposite_dir)
+          else
+            !connection_dirs_of(neighbour).include?(opposite_dir)
+          end
         end
+      end
 
-      next unless char
-
-      found = true
-      $grid[y][x] = char
+      if possibilities.size == 1
+        found = true
+        $grid[y][x] = possibilities[0]
+      end
     end
   end
 
   break unless found
 end
-
-$grid.each { puts it.join }
 
 p score_board($grid)
