@@ -25,7 +25,6 @@ CONNECTIONS = {
   'F' => %i(d r),
   'J' => %i(u l),
   '7' => %i(d l),
-
 }
 
 def score_board(board)
@@ -59,10 +58,10 @@ loop do
     (0...$w).each do |x|
       next unless $grid[y][x] == '.'
 
-      top = CONNECTIONS[char_at(y - 1, x)]
-      bottom = CONNECTIONS[char_at(y + 1, x)]
-      left = CONNECTIONS[char_at(y, x - 1)]
-      right = CONNECTIONS[char_at(y, x + 1)]
+      top = CONNECTIONS[char_at(x, y - 1)]
+      bottom = CONNECTIONS[char_at(x, y + 1)]
+      left = CONNECTIONS[char_at(x - 1, y)]
+      right = CONNECTIONS[char_at(x + 1, y)]
 
 
       includes = [
