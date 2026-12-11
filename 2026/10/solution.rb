@@ -1,5 +1,7 @@
-# input = 'input-sample.txt'
-input = 'input.txt'
+input = 'input-sample.txt'
+# input = 'input.txt'
+
+require "pqueue"
 
 regions =
   File.
@@ -16,29 +18,31 @@ regions =
 
 def char_at(cage, x, y) = (cage.dig(y, x) if x >= 0 && y >= 0)
 
-def eval_cage(cage)
-  start_x, start_y = nil, nil
-
+def cage_start(cage)
   cage.each_with_index do |row, y|
     row.each_with_index do |c, x|
-      if c == '@'
-        start_x, start_y = x, y
-        break
-      end
+      return [x, y] if c == '@'
     end
   end
+end
 
+def eval_cage(cage)
+  start_x, start_y = cage_start(cage)
+
+  eval_cage2(cage, start_x, start_y)
+end
+
+def eval_cage2(cage, start_x, start_y)
   to_visit = [{x: start_x, y: start_y, distance: 0}]
-  visited = Set.new
 
   until to_visit.empty?
     current = to_visit.shift
 
-    visited.add [current[:x], current[:y]]
+    return current[:distance] if char_at(cage, current[:x], current[:y]) == 'S'
 
-    neighbours = [[0, 1], [0, -1], [-1, 0], [1, 0]].map do |dx, dy|
+    [[0, 1], [0, -1], [-1, 0], [1, 0]].map do |dx, dy|
       nx, ny = current[:x] + dx, current[:y] + dy
-      next nil if visited.include? [nx, ny]
+      next if current[:last_x] == nx && current[:last_y] == ny
 
       char = char_at(cage, nx, ny)
 
@@ -46,16 +50,68 @@ def eval_cage(cage)
         return current[:distance] + 1
       end
 
-      next nil unless char == '.'
+      next nil unless char == '.' || char == '@'
 
-      {x: nx, y: ny, distance: current[:distance] + 1}
-    end.compact
-
-    neighbours.each { to_visit.push it }
+      to_visit.push({x: nx, y: ny, distance: current[:distance] + 1, last_x: current[:x], last_y: current[:y]})
+    end
   end
-
-  raise "Path not found"
 end
 
+def eval_region(region)
+  # to_visit = [
+  #   {
+  #     positions: region.map { cage_start(it) },
+  #     distance: 0,
+  #     score: 0,
+  #   }
+  # ]
+  to_visit = PQueue.new { |a, b| a[:score] + a[:distance] - b[:score] - b[:distance] }
+  to_visit.push ( {positions: region.map { cage_start(it) }, distance: 0, score: 999999999999} )
+
+  visited = Set.new
+
+  until to_visit.empty?
+    current = to_visit.pop
+
+    visited.add current[:positions].flatten
+
+    [[0, 1], [0, -1], [-1, 0], [1, 0]].map do |dx, dy|
+      new_positions = current[:positions].map.with_index do |(cx, cy), i|
+        next_char = char_at(region[i], cx + dx, cy + dy)
+
+        if ['.', '@', 'S'].include? next_char
+          [cx + dx, cy + dy]
+        else
+          [cx, cy]
+        end
+      end
+
+      if new_positions.map.with_index.all? { |(cx, cy), i| char_at(region[i], cx, cy) == 'S' }
+        return current[:distance] + 1
+      end
+
+      new_positions
+    end.each do |next_positions|
+      next if visited.include? next_positions.flatten
+
+      max_score = next_positions.map.with_index { |(cx, cy), i| eval_cage2(region[i], cx, cy) }.max
+
+      to_visit.push({
+        positions: next_positions,
+        distance: current[:distance] + 1,
+        score: max_score
+      })
+    end
+  end
+
+  raise 'Path not found for region'
+end
 
 puts (regions.map { |r| r.sum { eval_cage(it) } }.reduce(:*))
+puts (regions.map do |r|
+  result = eval_region(r)
+  puts "Region result #{result}"
+
+  result
+end.reduce(:*))
+# puts eval_region(regions[2])
