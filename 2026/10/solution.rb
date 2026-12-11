@@ -65,7 +65,7 @@ def eval_region(region)
   #     score: 0,
   #   }
   # ]
-  to_visit = PQueue.new { |a, b| a[:score] + a[:distance] - b[:score] - b[:distance] }
+  to_visit = PQueue.new { |a, b| a[:score] + a[:distance] < b[:score] + b[:distance] }
   to_visit.push ( {positions: region.map { cage_start(it) }, distance: 0, score: 999999999999} )
 
   visited = Set.new
@@ -73,7 +73,10 @@ def eval_region(region)
   until to_visit.empty?
     current = to_visit.pop
 
+    next if visited.include? current[:positions].flatten
     visited.add current[:positions].flatten
+
+    return current[:distance] if current[:positions].map.with_index.all? { |(cx, cy), i| char_at(region[i], cx, cy) == 'S' }
 
     [[0, 1], [0, -1], [-1, 0], [1, 0]].map do |dx, dy|
       new_positions = current[:positions].map.with_index do |(cx, cy), i|
@@ -84,10 +87,6 @@ def eval_region(region)
         else
           [cx, cy]
         end
-      end
-
-      if new_positions.map.with_index.all? { |(cx, cy), i| char_at(region[i], cx, cy) == 'S' }
-        return current[:distance] + 1
       end
 
       new_positions
